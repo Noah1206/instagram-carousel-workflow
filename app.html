@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>릴스 만들기</title>
+<!-- "릴스 만들기" 앱의 화면. app.mjs가 내준다(아래 스크립트의 K 자리에 그때그때의 열쇠를 넣어서 — 그 표시는 파일에 한 번만 나와야 한다). 고치면 창을 새로 고침(⌘R)하면 바로 보인다 -->
+<style>
+  :root { color-scheme: dark; --bg: #0c0c0d; --card: #17171a; --line: #2a2a2f; --dim: #9a9aa3; --hi: #ffd60a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: #f2f2f3; font: 14px/1.5 -apple-system, "Apple SD Gothic Neo", sans-serif; }
+  header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: rgba(12, 12, 13, .92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 16px; flex: 1; } h1 small { color: var(--dim); font-weight: 400; margin-left: 8px; }
+  button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: #222226; color: inherit; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: #5a5a62; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.go { background: var(--hi); border-color: var(--hi); color: #111; font-weight: 700; }
+  button.armed { background: #e5484d; border-color: #e5484d; color: #fff; font-weight: 700; }
+  main { padding: 16px 20px 40px; display: grid; gap: 14px; }
+  .note { padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--hi); border-radius: 8px; color: #d6d6da; }
+  code { font: 12px ui-monospace, Menlo, monospace; background: #222226; padding: 1px 5px; border-radius: 4px; }
+  #msg { color: #ff8a8a; } #msg:empty, #notes:empty, [hidden] { display: none !important; }
+  #notes { display: grid; gap: 8px; }
+  #job { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  #job h2 { margin: 0 0 8px; font-size: 14px; display: flex; gap: 10px; align-items: center; } #job h2 span { flex: 1; }
+  #log { margin: 0; max-height: 280px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.55 ui-monospace, Menlo, monospace; color: #c9c9cf; }
+  #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 14px; }
+  .ep { display: flex; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-width: 0; }
+  .ep video { width: 168px; aspect-ratio: 9 / 16; border-radius: 8px; background: #000; flex: none; }
+  .ep > div { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .ep h3 { margin: 0; font-size: 15px; } .meta { color: var(--dim); font-size: 12px; }
+  .ep pre { margin: 0; flex: 1 1 0; min-height: 0; overflow: auto; white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 12.5px; color: #c9c9cf; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } a { color: var(--hi); }
+  @media (max-width: 560px) { #list { grid-template-columns: 1fr; } .ep video { width: 120px; } }
+</style>
+<header><h1>PRISMLINE 릴스<small>@prismline.ai</small></h1><button id="make" class="go act">새 릴스 만들기</button></header>
+<main>
+  <div id="msg" role="alert"></div>
+  <div id="notes"></div>
+  <section id="job" hidden><h2><span id="jt"></span><button id="stop">멈추기</button></h2><pre id="log"></pre></section>
+  <div id="list"></div>
+</main>
+<script>
+  const K = "__KEY__", $ = (s) => document.querySelector(s);
+  const el = (t, a, ...c) => { const e = Object.assign(document.createElement(t), a); e.append(...c); return e; }; // 글자는 전부 textContent로만 넣는다(진행 줄에는 웹에서 온 글이 섞인다)
+  const post = async (p, b) => { const r = await fetch(p, { method: "POST", headers: { "x-key": K }, body: JSON.stringify(b ?? {}) }); $("#msg").textContent = r.ok ? "" : await r.text(); tick(); };
+  const when = (t) => new Date(t).toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const mmss = (ms) => Math.floor(ms / 6e4) + "분 " + String(Math.floor(ms / 1e3) % 60).padStart(2, "0") + "초";
+  let seen = 0, id = 0, listKey = "", noteKey = "";
+
+  // 올리기는 두 번 눌러야 나간다 — 두 번째 누름이 그 편의 승인이다 (창 안에서는 confirm()이 뜨지 않아 버튼으로 묻는다)
+  const arm = (b, ep) => () => {
+    const off = () => { b.classList.remove("armed"); b.textContent = "인스타에 올리기"; };
+    if (b.classList.contains("armed")) { off(); return post("/api/upload", { ep }); }
+    b.classList.add("armed"); b.textContent = "한 번 더 누르면 @prismline.ai에 올라갑니다"; setTimeout(off, 5000);
+  };
+  const card = (e) => {
+    const v = el("video", { controls: true, preload: e.cover ? "none" : "metadata", src: "/f/" + e.ep + "/reel.mp4?v=" + e.at }), row = el("div", { className: "row" });
+    if (e.cover) v.poster = "/f/" + e.ep + "/cover.jpg?v=" + e.at;
+    if (e.up) row.append(el("span", { textContent: "올림 · " + when(e.up.at) }), el("a", { href: e.up.permalink, textContent: "게시물 보기" }));
+    else if (e.cover && e.caption) { const b = el("button", { className: "act up", textContent: "인스타에 올리기" }); b.onclick = arm(b, e.ep); row.append(b); }
+    else row.append(el("span", { className: "meta", textContent: "표지나 게시글이 없어 올릴 수 없는 편" }));
+    row.append(el("button", { textContent: "폴더 열기", onclick: () => post("/api/open", { ep: e.ep }) }));
+    return el("article", { className: "ep" }, v, el("div", {}, el("h3", { textContent: e.title }), el("div", { className: "meta", textContent: e.ep + " · " + when(e.at) + " 만듦" }), el("pre", { textContent: e.caption }), row));
+  };
+  const note = (...c) => el("div", { className: "note" }, ...c), code = (s) => el("code", { textContent: s });
+
+  async function tick() {
+    let s;
+    try { s = await (await fetch("/api/state?id=" + id + "&n=" + seen)).json(); } catch { $("#msg").textContent = "서버와 연결이 끊겼습니다. 앱을 닫았다가 다시 열어 주세요."; return; }
+    const j = s.job, busy = !!j && !j.done, lk = JSON.stringify(s.episodes), nk = s.token + "|" + s.args;
+    if (lk !== listKey) { listKey = lk; $("#list").replaceChildren(...(s.episodes.length ? s.episodes.map(card) : [note("아직 만든 편이 없습니다.")])); }
+    if (nk !== noteKey) {
+      noteKey = nk;
+      $("#notes").replaceChildren(
+        ...(s.args ? [] : [note("[새 릴스 만들기]는 Claude를 화면 없이 돌려서, 중간에 허락을 물을 수 없습니다. 어떤 권한으로 돌릴지 ", code(".env"), " 파일의 ", code("CLAUDE_ARGS="), " 줄에 직접 적어 주세요. 비어 있으면 허락이 필요한 단계에서 거절되어 릴스가 끝까지 만들어지지 않습니다.")]),
+        ...(s.token ? [] : [note("인스타 토큰이 없어 올리기 버튼은 꺼져 있습니다. ", code(".env"), " 파일에 ", code("IG_TOKEN="), " 줄을 넣으면 켜집니다.")]));
+    }
+    $("#job").hidden = !j; $("#stop").hidden = !busy;
+    if (j) {
+      if (j.id !== id) { id = j.id; seen = 0; $("#log").textContent = ""; }
+      if (j.lines.length && j.from === seen) { const L = $("#log"), stick = L.scrollTop + L.clientHeight >= L.scrollHeight - 30; L.append(j.lines.join("\n") + "\n"); seen += j.lines.length; if (stick) L.scrollTop = L.scrollHeight; }
+      $("#jt").textContent = (j.kind === "make" ? "새 릴스 만들기" : j.ep + " 올리기") + (busy ? " — 진행 중 · " : j.ok ? " — 끝 · " : " — 중간에 멈춤 · ") + mmss(j.ms);
+    }
+    document.querySelectorAll(".act").forEach((b) => (b.disabled = busy || (b.classList.contains("up") && !s.token)));
+  }
+  $("#make").onclick = () => post("/api/make");
+  $("#stop").onclick = () => post("/api/stop");
+  setInterval(tick, 2000); tick();
+</script>
+</html>

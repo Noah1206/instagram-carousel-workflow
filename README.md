@@ -14,8 +14,10 @@ Claude가 [CLAUDE.md](CLAUDE.md)를 읽고 그 순서대로 진행합니다.
 
 ## 준비물
 
-- macOS (화면 그리기에 Swift · WebKit을 씁니다)
-- Node.js 20 이상, ffmpeg, Xcode 명령줄 도구(`swift`)
+- macOS 또는 Windows (글 그림은 맥에서는 Swift · WebKit으로, 윈도우에서는 기본으로 깔린 Edge로 그립니다)
+- Node.js 20 이상, ffmpeg. 맥은 Xcode 명령줄 도구(`swift`)도, 윈도우는 Git for Windows(Git Bash)도
+- 윈도우에서 Edge · Chrome이 기본 위치에 없으면 환경 변수 `CAROUSEL_BROWSER`에 실행 파일 경로를 넣습니다
+- 윈도우 쪽은 같은 경로(크롬 headless)를 맥에서 돌려 결과가 같은 것만 확인했습니다. 윈도우 기기에서 직접 돌려 보지는 못했습니다
 - [Claude Code](https://claude.com/claude-code)
 - ego lite 브라우저와 `ego-browser` 명령 — 조사, 화면 수집, 인스타 올리기에 씁니다. 인스타 로그인은 직접 해 두어야 합니다.
 
@@ -32,7 +34,7 @@ node carousel.mjs examples/pickle/carousel.json
 | 파일 | 하는 일 |
 |---|---|
 | `carousel.mjs` | `carousel.json` → `slides/01…` (표지, 본문 장 영상, 정리 장) |
-| `cover-snap.swift` | HTML 한 장을 png로 |
+| `cover-snap.swift` | HTML 한 장을 png로 (맥. 윈도우는 `carousel.mjs`가 Edge를 직접 부릅니다) |
 | `tools/find-videos.mjs` | 공식 사이트의 영상 주소 찾기 |
 | `tools/rec.mjs` | 공식 페이지 화면 찍기 |
 | `tools/slide-frames.mjs` | 레퍼런스 캐러셀의 장 영상을 0.5초 간격으로 재기 |

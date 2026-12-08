@@ -34,8 +34,8 @@ const esc = (s) => s.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">"
 fs.copyFileSync(path.join(ROOT, "reel/assets/fonts/Paperlogy-8ExtraBold.ttf"), path.join(tmp, "t.ttf")); // cover-snap은 html과 같은 폴더의 파일만 읽는다
 const CSS = `<!doctype html><meta charset="utf-8"><style>
 @font-face{font-family:"T";src:url("t.ttf")}
-@font-face{font-family:"B";src:local("AppleSDGothicNeo-Medium");font-weight:500}
-@font-face{font-family:"B";src:local("AppleSDGothicNeo-Bold");font-weight:700}
+@font-face{font-family:"B";src:local("AppleSDGothicNeo-Medium"),local("Malgun Gothic"),local("Noto Sans CJK KR");font-weight:500}
+@font-face{font-family:"B";src:local("AppleSDGothicNeo-Bold"),local("Malgun Gothic Bold"),local("Noto Sans CJK KR Bold");font-weight:700}
 *{margin:0;padding:0;box-sizing:border-box}
 body{width:1080px;height:1920px;background:#000;overflow:hidden}
 #s{position:relative;width:1080px;height:1350px;overflow:hidden;background:#000;color:#fff;font-family:"B",sans-serif;font-weight:500}
@@ -46,9 +46,13 @@ h1{font:66px/1.2 "T";letter-spacing:-.03em;white-space:nowrap}
 .me{position:absolute;left:64px;bottom:40px;font-size:24px;letter-spacing:.04em;color:rgba(255,255,255,.4)}.pg{position:absolute;right:64px;bottom:40px;font-size:24px;color:rgba(255,255,255,.4)}
 </style><div id="s">`;
 const FIT = `</div><script>for (const t of document.querySelectorAll("h1")) for (let s = parseInt(getComputedStyle(t).fontSize); t.scrollWidth > 952 && s > 50; ) t.style.fontSize = --s + "px";</script>`;
+// 맥은 기본 WebKit(cover-snap.swift)으로, 윈도우 · 리눅스는 크롬 계열 브라우저(윈도우에 기본으로 있는 Edge)의 headless로 찍는다. CAROUSEL_BROWSER에 실행 파일 경로를 주면 어디서든 그것을 쓴다
+const BROWSER = process.env.CAROUSEL_BROWSER || (process.platform !== "darwin" && ["ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"].flatMap((k) => process.env[k] ? ["Microsoft/Edge/Application/msedge.exe", "Google/Chrome/Application/chrome.exe"].map((x) => path.join(process.env[k], x)) : []).concat("/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/microsoft-edge").find((x) => fs.existsSync(x)));
+if (!BROWSER && process.platform !== "darwin") throw new Error("크롬 계열 브라우저를 찾지 못했습니다. CAROUSEL_BROWSER에 Edge나 Chrome 실행 파일 경로를 넣어 주세요.");
 const snap = (html, name) => { // html 한 장 → 1080×1350 png
   const h = path.join(tmp, "p.html"), raw = path.join(tmp, "p.png"), o = path.join(tmp, name + ".png"); fs.writeFileSync(h, CSS + html + FIT);
-  execFileSync("swift", [path.join(ROOT, "cover-snap.swift"), h, raw], { stdio: ["ignore", "ignore", "inherit"] });
+  if (BROWSER) execFileSync(BROWSER, ["--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2", "--window-size=1080,1920", "--virtual-time-budget=3000", "--user-data-dir=" + path.join(tmp, "prof"), "--screenshot=" + raw, url(h)], { stdio: "ignore" });
+  else execFileSync("swift", [path.join(ROOT, "cover-snap.swift"), h, raw], { stdio: ["ignore", "ignore", "inherit"] });
   ff("-i", raw, "-vf", "scale=1080:1920:flags=lanczos,crop=1080:1350:0:0", o); return o;
 };
 const still = (s, name) => { const [f, at] = s.split("@"), o = path.join(tmp, name + ".png"); ff(...(at ? ["-ss", at] : []), "-i", path.join(dir, f), "-frames:v", "1", o); return o; };

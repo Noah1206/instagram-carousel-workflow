@@ -5,7 +5,7 @@
 ## 0. 처음 한 번
 
 1. 저장소를 받는다(`git clone`). 이후 명령은 저장소 폴더에서 돌린다.
-2. 준비물을 확인한다: macOS, `node`(20 이상), `ffmpeg` · `ffprobe`, `swift`(Xcode 명령줄 도구), ego lite 브라우저와 `ego-browser` 명령. 없는 것은 사용자에게 알리고 설치는 사용자 허락을 받고 한다.
+2. 준비물을 확인한다: macOS 또는 Windows, `node`(20 이상), `ffmpeg` · `ffprobe`, 맥이면 `swift`(Xcode 명령줄 도구), 윈도우이면 Edge나 Chrome(기본 위치에 없으면 `CAROUSEL_BROWSER`에 실행 파일 경로)과 Git Bash, ego lite 브라우저와 `ego-browser` 명령. 없는 것은 사용자에게 알리고 설치는 사용자 허락을 받고 한다.
 3. 사용자에게 인스타 계정 이름(@ 없이)을 묻는다. ego lite에서 그 계정으로 인스타에 로그인돼 있어야 한다. 로그인은 사용자가 직접 한다. Claude는 비밀번호·인증 코드를 넣지 않는다.
 4. `STYLE.md`의 **11장(캐러셀 틀)**을 읽는다. 다른 장(릴스용)은 캐러셀을 만들 때 읽지 않아도 된다.
 
@@ -53,7 +53,7 @@
 
 ## 파일
 
-- `carousel.mjs` — 캐러셀 렌더러(HTML → png는 `cover-snap.swift`, 합성은 ffmpeg). 글꼴은 `reel/assets/fonts/`.
-- `tools/` — ego lite로 돌리는 스크립트(영상 찾기, 화면 찍기, 레퍼런스 재기, 인스타 올리기). 모두 `{ echo '설정'; cat tools/x.mjs; } | ego-browser nodejs` 꼴.
+- `carousel.mjs` — 캐러셀 렌더러(HTML → png는 맥에서 `cover-snap.swift`, 윈도우에서 Edge · Chrome headless, 합성은 ffmpeg). 글꼴은 `reel/assets/fonts/`.
+- `tools/` — ego lite로 돌리는 스크립트(영상 찾기, 화면 찍기, 레퍼런스 재기, 인스타 올리기). 모두 `{ echo '설정'; cat tools/x.mjs; } | ego-browser nodejs` 꼴(윈도우에서는 Git Bash로 돌린다).
 - `STYLE.md` — 규칙과 그 근거(사용자 피드백, 레퍼런스 실측). 11장이 캐러셀.
 - `make.mjs` · `news.mjs` · `cover.mjs` · `upload.mjs` 등 — 릴스용 코드. 그림·목소리·음원 자료는 저장소에 없어서 그대로는 돌지 않는다.
